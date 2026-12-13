@@ -37,7 +37,6 @@ app = FastAPI(
 )
 mcp_app = mcp.streamable_http_app()
 app.mount("/mcp", mcp_app)
-mcp_app = mcp.streamable_http_app()
 
 
 # Allow React frontend to connect
@@ -263,4 +262,3 @@ def delete_lead(
     db.commit()
 
     return {"message": "Lead deleted successfully"}
-app.mount("/", mcp_app)
