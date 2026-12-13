@@ -1,4 +1,5 @@
-
+import secrets
+from fastapi.responses import JSONResponse
 from datetime import date
 from contextlib import asynccontextmanager
 from mcp_server import mcp
@@ -37,6 +38,25 @@ app = FastAPI(
     redoc_url="/redoc",
     openapi_url="/openapi.json"
 )
+
+
+# Protect MCP endpoint with API key
+@app.middleware("http")
+async def protect_mcp(request, call_next):
+    if request.url.path.startswith("/mcp"):
+        expected_key = os.getenv("MCP_API_KEY", "")
+        provided_key = request.headers.get("x-api-key", "")
+
+        if not expected_key or not secrets.compare_digest(
+            provided_key, expected_key
+        ):
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Unauthorized"}
+            )
+
+    return await call_next(request)
+
 
 mcp_app = mcp.streamable_http_app()
 app.mount("/mcp", mcp_app)
