@@ -41,21 +41,34 @@ app = FastAPI(
 
 
 # Protect MCP endpoint with API key
+
 @app.middleware("http")
 async def protect_mcp(request, call_next):
     if request.url.path.startswith("/mcp"):
         expected_key = os.getenv("MCP_API_KEY", "")
         provided_key = request.headers.get("x-api-key", "")
 
-        if not expected_key or not secrets.compare_digest(
-            provided_key, expected_key
-        ):
+        matches = (
+            bool(expected_key)
+            and secrets.compare_digest(
+                provided_key.strip(),
+                expected_key.strip()
+            )
+        )
+
+        print(
+            f"MCP AUTH CHECK: expected_length={len(expected_key)}, "
+            f"provided_length={len(provided_key)}, match={matches}"
+        )
+
+        if not matches:
             return JSONResponse(
                 status_code=401,
                 content={"detail": "Unauthorized"}
             )
 
     return await call_next(request)
+
 
 
 mcp_app = mcp.streamable_http_app()
