@@ -3,6 +3,7 @@ from datetime import date
 from contextlib import asynccontextmanager
 from mcp_server import mcp
 from typing import Optional
+import os
 
 from pydantic import BaseModel, ConfigDict
 from fastapi import FastAPI, Depends, HTTPException
@@ -21,6 +22,7 @@ from sqlalchemy.orm import (
     Session
 )
 
+
 # Initialize FastAPI
 @asynccontextmanager
 async def lifespan(app):
@@ -35,34 +37,42 @@ app = FastAPI(
     redoc_url="/redoc",
     openapi_url="/openapi.json"
 )
+
 mcp_app = mcp.streamable_http_app()
 app.mount("/mcp", mcp_app)
 
 
-# Allow React frontend to connect
+# CORS configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
-        "http://127.0.0.1:5173"
+        "http://127.0.0.1:5173",
+        "https://followuphq-steel.vercel.app"
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# SQLite database
-import os
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./followuphq.db")
+# Database configuration
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    "sqlite:///./followuphq.db"
+)
 
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace(
-        "postgres://", "postgresql+psycopg://", 1
+        "postgres://",
+        "postgresql+psycopg://",
+        1
     )
 elif DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = DATABASE_URL.replace(
-        "postgresql://", "postgresql+psycopg://", 1
+        "postgresql://",
+        "postgresql+psycopg://",
+        1
     )
 
 if DATABASE_URL.startswith("sqlite"):
@@ -72,6 +82,7 @@ if DATABASE_URL.startswith("sqlite"):
     )
 else:
     engine = create_engine(DATABASE_URL)
+
 
 SessionLocal = sessionmaker(
     autocommit=False,
@@ -108,7 +119,7 @@ def get_db():
         db.close()
 
 
-# Response model configuration
+# Response model
 class LeadResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -162,7 +173,10 @@ def get_lead(lead_id: int, db: Session = Depends(get_db)):
     lead = db.query(Lead).filter(Lead.id == lead_id).first()
 
     if not lead:
-        raise HTTPException(status_code=404, detail="Lead not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Lead not found"
+        )
 
     return lead
 
@@ -176,11 +190,7 @@ def create_lead(lead: LeadCreate, db: Session = Depends(get_db)):
         email=lead.email,
         value=lead.value,
         status=lead.status,
-        follow_up_date=(
-            lead.follow_up_date.isoformat()
-            if isinstance(lead.follow_up_date, date)
-            else lead.follow_up_date
-        )
+        follow_up_date=lead.follow_up_date
     )
 
     db.add(new_lead)
@@ -200,14 +210,14 @@ def update_lead(
     lead = db.query(Lead).filter(Lead.id == lead_id).first()
 
     if not lead:
-        raise HTTPException(status_code=404, detail="Lead not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Lead not found"
+        )
 
     updates = lead_data.model_dump(exclude_unset=True)
 
     for field, value in updates.items():
-        if field == "follow_up_date" and isinstance(value, date):
-            value = value.isoformat()
-
         setattr(lead, field, value)
 
     db.commit()
@@ -226,7 +236,10 @@ def schedule_followup(
     lead = db.query(Lead).filter(Lead.id == lead_id).first()
 
     if not lead:
-        raise HTTPException(status_code=404, detail="Lead not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Lead not found"
+        )
 
     lead.follow_up_date = followup.follow_up_date.isoformat()
 
@@ -256,7 +269,10 @@ def delete_lead(
     lead = db.query(Lead).filter(Lead.id == lead_id).first()
 
     if not lead:
-        raise HTTPException(status_code=404, detail="Lead not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Lead not found"
+        )
 
     db.delete(lead)
     db.commit()
