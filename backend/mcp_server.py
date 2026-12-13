@@ -6,7 +6,12 @@ from typing import Optional
 
 from mcp.server.fastmcp import FastMCP
 
-mcp = FastMCP("FollowUpHQ")
+mcp = FastMCP(
+    "FollowUpHQ",
+    stateless_http=True,
+    json_response=True,
+    host="0.0.0.0"
+)
 
 # Use the same database as the FastAPI backend
 DB_PATH = Path(__file__).with_name("followuphq.db")

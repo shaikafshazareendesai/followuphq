@@ -1,5 +1,7 @@
+
 fastapi
 uvicorn
 sqlalchemy
 pydantic
 mcp[cli]<2
+psycopg[binary]
